@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SentimentAI | YouTube Comment Analyzer</title>
+    <!-- Include Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: rgba(30, 41, 59, 0.7);
+            --primary: #3b82f6;
+            --primary-hover: #2563eb;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --positive: #10b981;
+            --negative: #ef4444;
+            --neutral: #f59e0b;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            background-image:
+                radial-gradient(at 0% 0%, rgba(59, 130, 246, 0.15) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(139, 92, 246, 0.15) 0px, transparent 50%);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+            position: relative;
+            overflow: auto;
+        }
+
+        /* Ambient floating orbs */
+        .orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(80px);
+            z-index: -1;
+            animation: float 10s infinite ease-in-out alternate;
+        }
+
+        .orb-1 {
+            width: 300px;
+            height: 300px;
+            background: rgba(59, 130, 246, 0.2);
+            top: 20%;
+            left: 20%;
+        }
+
+        .orb-2 {
+            width: 400px;
+            height: 400px;
+            background: rgba(139, 92, 246, 0.2);
+            bottom: 10%;
+            right: 15%;
+            animation-delay: -5s;
+        }
+
+        @keyframes float {
+            0% {
+                transform: translateY(0px) scale(1);
+            }
+
+            100% {
+                transform: translateY(50px) scale(1.1);
+            }
+        }
+
+        .container {
+            width: 100%;
+            max-width: 600px;
+            background: var(--card-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 24px;
+            padding: 3rem 2.5rem;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            transition: transform 0.3s ease;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 2.5rem;
+        }
+
+        .header h1 {
+            font-size: 2.2rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(135deg, #fff, #94a3b8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .header p {
+            color: var(--text-muted);
+            font-size: 1.05rem;
+        }
+
+        .input-group {
+            margin-bottom: 2rem;
+        }
+
+        textarea {
+            width: 100%;
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 1rem;
+            color: var(--text-main);
+            font-size: 1rem;
+            resize: vertical;
+            min-height: 120px;
+            transition: all 0.3s ease;
+            outline: none;
+        }
+
+        textarea:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1);
+            background: rgba(15, 23, 42, 0.8);
+        }
+
+        textarea::placeholder {
+            color: rgba(148, 163, 184, 0.5);
+        }
+
+        button {
+            width: 100%;
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 1rem;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 14px 0 rgba(59, 130, 246, 0.39);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        button:hover {
+            background: var(--primary-hover);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(59, 130, 246, 0.23);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .loader {
+            display: none;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .result-card {
+            margin-top: 2rem;
+            background: rgba(15, 23, 42, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 16px;
+            padding: 1.5rem;
+            display: none;
+            animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .sentiment-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 0.5rem 1rem;
+            border-radius: 9999px;
+            font-weight: 600;
+            font-size: 1.1rem;
+            margin-bottom: 1.5rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .sentiment-positive {
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--positive);
+            border: 1px solid rgba(16, 185, 129, 0.2);
+        }
+
+        .sentiment-negative {
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--negative);
+            border: 1px solid rgba(239, 68, 68, 0.2);
+        }
+
+        .sentiment-neutral {
+            background: rgba(245, 158, 11, 0.1);
+            color: var(--neutral);
+            border: 1px solid rgba(245, 158, 11, 0.2);
+        }
+
+        .scores-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+        }
+
+        .score-item {
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 10px;
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .score-label {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .score-value {
+            font-size: 1.25rem;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* Bar chart */
+        .score-bar-bg {
+            width: 100%;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 2px;
+            margin-top: 0.5rem;
+            overflow: hidden;
+        }
+
+        .score-bar-fill {
+            height: 100%;
+            border-radius: 2px;
+            transition: width 1s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .error-message {
+            color: var(--negative);
+            background: rgba(239, 68, 68, 0.1);
+            padding: 1rem;
+            border-radius: 8px;
+            margin-top: 1rem;
+            display: none;
+            font-size: 0.95rem;
+            border: 1px solid rgba(239, 68, 68, 0.2);
+        }
+    </style>
+</head>
+
+<body>
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+
+    <div class="container">
+        <div class="header">
+            <h1>SentimentAI</h1>
+            <p>Paste a YouTube comment to analyze its sentiment instantly.</p>
+        </div>
+
+        <div class="input-group">
+            <input type="text" id="commentInput"
+                placeholder="Paste a YouTube Video Link (e.g. https://www.youtube.com/watch?v=...)">
+        </div>
+
+        <button id="analyzeBtn" onclick="analyzeSentiment()">
+            <span id="btnText">Analyze Video Comments</span>
+            <div class="loader" id="loader"></div>
+        </button>
+
+        <div id="error" class="error-message"></div>
+
+        <div class="result-card" id="resultCard">
+            <div style="text-align: center;">
+                <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 0.5rem;" id="totalAnalyzed">
+                    Analyzed 0 comments</p>
+                <div id="sentimentBadge" class="sentiment-badge"></div>
+            </div>
+
+            <div class="scores-grid">
+                <div class="score-item">
+                    <span class="score-label">Positive Comments</span>
+                    <span class="score-value" id="posScore">0</span>
+                </div>
+                <div class="score-item">
+                    <span class="score-label">Neutral Comments</span>
+                    <span class="score-value" id="neuScore">0</span>
+                </div>
+                <div class="score-item" style="grid-column: span 2; text-align: center;">
+                    <span class="score-label">Negative Comments</span>
+                    <span class="score-value" id="negScore">0</span>
+                </div>
+            </div>
+
+            <div id="commentsList"
+                style="margin-top: 2rem; max-height: 300px; overflow-y: auto; padding-right: 10px; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 1.5rem;">
+                <!-- Comments injected via JS -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Custom scrollbar for comments list
+        const style = document.createElement('style');
+        style.innerHTML = `
+            #commentsList::-webkit-scrollbar { width: 6px; }
+            #commentsList::-webkit-scrollbar-track { background: rgba(0,0,0,0.1); border-radius: 4px; }
+            #commentsList::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 4px; }
+            
+            .comment-item {
+                background: rgba(0,0,0,0.2);
+                border-radius: 12px;
+                padding: 1rem;
+                margin-bottom: 1rem;
+                border-left: 4px solid transparent;
+            }
+            .comment-item.Positive { border-left-color: var(--positive); }
+            .comment-item.Negative { border-left-color: var(--negative); }
+            .comment-item.Neutral { border-left-color: var(--neutral); }
+            
+            .comment-header {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                margin-bottom: 0.5rem;
+                font-size: 0.8rem;
+                text-transform: uppercase;
+                letter-spacing: 0.05em;
+                font-weight: 600;
+            }
+            .comment-header.Positive { color: var(--positive); }
+            .comment-header.Negative { color: var(--negative); }
+            .comment-header.Neutral { color: var(--neutral); }
+            
+            .comment-text {
+                font-size: 0.95rem;
+                line-height: 1.4;
+                color: rgba(255,255,255,0.9);
+            }
+
+            input[type="text"] {
+                width: 100%;
+                background: rgba(15, 23, 42, 0.6);
+                border: 1px solid rgba(255, 255, 255, 0.1);
+                border-radius: 12px;
+                padding: 1.2rem;
+                color: var(--text-main);
+                font-size: 1rem;
+                transition: all 0.3s ease;
+                outline: none;
+            }
+            input[type="text"]:focus {
+                border-color: var(--primary);
+                box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1);
+                background: rgba(15, 23, 42, 0.8);
+            }
+        `;
+        document.head.appendChild(style);
+
+        async function analyzeSentiment() {
+            const videoUrl = document.getElementById('commentInput').value.trim();
+            const btnText = document.getElementById('btnText');
+            const loader = document.getElementById('loader');
+            const errorDiv = document.getElementById('error');
+            const resultCard = document.getElementById('resultCard');
+            const btn = document.getElementById('analyzeBtn');
+
+            // Reset UI
+            errorDiv.style.display = 'none';
+            resultCard.style.display = 'none';
+
+            if (!videoUrl || !videoUrl.includes('youtube.com') && !videoUrl.includes('youtu.be')) {
+                errorDiv.textContent = 'Please enter a valid YouTube video URL.';
+                errorDiv.style.display = 'block';
+                return;
+            }
+
+            // Loading state
+            btn.disabled = true;
+            btnText.textContent = 'Scraping & Analyzing... (Might take a moment)';
+            loader.style.display = 'block';
+
+            try {
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ video_url: videoUrl })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`Server returned ${response.status}`);
+                }
+
+                const data = await response.json();
+
+                if (data.total_comments_analyzed === 0) {
+                    errorDiv.textContent = 'Could not find any comments on this video, or scraping was blocked.';
+                    errorDiv.style.display = 'block';
+                    return;
+                }
+
+                // Update UI with Overall Data
+                document.getElementById('totalAnalyzed').textContent = `Analyzed ${data.total_comments_analyzed} top comments`;
+
+                const badge = document.getElementById('sentimentBadge');
+                badge.className = `sentiment-badge sentiment-${data.overall_sentiment.toLowerCase()}`;
+
+                let emoji = '😐';
+                if (data.overall_sentiment === 'Positive') emoji = '✨';
+                if (data.overall_sentiment === 'Negative') emoji = '💔';
+                badge.textContent = `Overall Sentiment: ${emoji} ${data.overall_sentiment}`;
+
+                // Update counts
+                document.getElementById('posScore').textContent = data.positive_count;
+                document.getElementById('neuScore').textContent = data.neutral_count;
+                document.getElementById('negScore').textContent = data.negative_count;
+
+                // Render the list of comments
+                const listContainer = document.getElementById('commentsList');
+                listContainer.innerHTML = ''; // clear old
+
+                data.comments.forEach(c => {
+                    const item = document.createElement('div');
+                    item.className = `comment-item ${c.sentiment}`;
+
+                    let cEmoji = '😐';
+                    if (c.sentiment === 'Positive') cEmoji = '✅';
+                    if (c.sentiment === 'Negative') cEmoji = '❌';
+
+                    item.innerHTML = `
+                        <div class="comment-header ${c.sentiment}">
+                            <span>${cEmoji} ${c.sentiment}</span>
+                            <span style="opacity:0.6; font-size: 0.7rem;">Score: ${c.confidence_scores.compound.toFixed(2)}</span>
+                        </div>
+                        <div class="comment-text">${c.text}</div>
+                    `;
+                    listContainer.appendChild(item);
+                });
+
+                setTimeout(() => {
+                    resultCard.style.display = 'block';
+                }, 100);
+
+            } catch (err) {
+                errorDiv.textContent = 'Failed to connect to the API. Ensure the fast API server is running locally.';
+                errorDiv.style.display = 'block';
+                console.error(err);
+            } finally {
+                // Remove loading state
+                btn.disabled = false;
+                btnText.textContent = 'Analyze Video Comments';
+                loader.style.display = 'none';
+            }
+        }
+
+        // Allow Enter key to submit
+        document.getElementById('commentInput').addEventListener('keydown', function (event) {
+            if (event.key === 'Enter') {
+                analyzeSentiment();
+            }
+        });
+    </script>
+</body>
+
+</html>
