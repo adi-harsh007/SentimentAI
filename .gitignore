@@ -68,3 +68,12 @@ out/
 temp/
 tmp/
 *.tmp
+out.json
+*.json
+
+# ============================================
+# Development / Debug scripts
+# ============================================
+test_*.py
+debug_*.py
+*_test.py
