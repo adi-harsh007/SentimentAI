@@ -1,3 +1,6 @@
+# ============================================
+# Python
+# ============================================
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[cod]
@@ -9,12 +12,59 @@ env/
 ENV/
 env.bak/
 venv.bak/
+.venv/
 
-# Project specific
-out.json
-debug_scraper.py
-test_api.py
+# Python distributions
+*.egg-info/
+dist/
+build/
+*.egg
 
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+
+# ============================================
+# Android / Gradle
+# ============================================
+# Build directories
+build/
+.gradle/
+*.apk
+*.aar
+
+# Android Studio / IntelliJ
+.idea/
+*.iml
+*.iws
+*.ipr
+*.swp
+*.swo
+
+# Local configuration (contains local SDK/NDK paths)
+local.properties
+
+# ============================================
+# IDE and Editor
+# ============================================
+.vscode/
+.vs/
+*.sublime-project
+*.sublime-workspace
+
+# ============================================
 # OS generated files
+# ============================================
 .DS_Store
 Thumbs.db
+.gitkeep
+*.log
+
+# ============================================
+# Output / Temp files
+# ============================================
+out/
+temp/
+tmp/
+*.tmp
